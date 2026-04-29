@@ -5,9 +5,8 @@ Player::Player(QObject *parent)
     , role(Farmer)
     , sex(Man)
     , score(0)
-    , prevPlayer(nullptr)
-    , nextPlayer(nullptr)
-{}
+{
+}
 
 Player::Role Player::getRole() const
 {
@@ -39,37 +38,17 @@ void Player::setScore(int newScore)
     score = newScore;
 }
 
-Player *Player::getPrevPlayer() const
-{
-    return prevPlayer;
-}
-
-void Player::setPrevPlayer(Player *newPrevPlayer)
-{
-    prevPlayer = newPrevPlayer;
-}
-
-Player *Player::getNextPlayer() const
-{
-    return nextPlayer;
-}
-
-void Player::setNextPlayer(Player *newNextPlayer)
-{
-    nextPlayer = newNextPlayer;
-}
-
-void Player::storeDispatchCard(Card &card)
+void Player::storeDispatchCard(const Card &card)
 {
     cards.add(card);
 }
 
-void Player::storeDispatchCard(Cards &cards)
+void Player::storeDispatchCard(const Cards &cards)
 {
     this->cards.add(cards);
 }
 
-Cards Player::getCards() const
+const Cards &Player::getCards() const
 {
     return cards;
 }

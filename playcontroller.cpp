@@ -164,7 +164,7 @@ void PlayController::advanceToNextPlayer()
         return;
     }
 
-    session->setCurrentPlayer(session->currentPlayer()->getNextPlayer());
+    session->setCurrentPlayer(game->nextPlayer(session->currentPlayer()));
     session->clearPlayerAction(session->currentPlayer());
 }
 

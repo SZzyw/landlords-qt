@@ -109,7 +109,7 @@ void BiddingController::advanceBidTurn()
         return;
     }
 
-    session->setBidPlayer(session->bidPlayer()->getNextPlayer());
+    session->setBidPlayer(game->nextPlayer(session->bidPlayer()));
     session->clearBidAction(session->bidPlayer());
     host->syncUi();
     host->startTurnTimer(session->bidPlayer());

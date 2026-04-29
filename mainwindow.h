@@ -2,12 +2,13 @@
 #define MAINWINDOW_H
 
 #include "biddingcontroller.h"
+#include "buttonpaneldecider.h"
 #include "gamecontroll.h"
 #include "gameflowhost.h"
+#include "gameroundstarter.h"
 #include "gamescenerenderer.h"
 #include "gamesession.h"
 #include "playcontroller.h"
-#include "player.h"
 #include "scorerepository.h"
 #include "turntimercontroller.h"
 #include "ui_mainwindow.h"
@@ -19,7 +20,7 @@
 #include <memory>
 
 // 文件说明：
-// MainWindow 是应用主窗口，负责对象装配、事件转发、界面同步和延时调度。
+// MainWindow 是应用主窗口，负责装配对象、转发界面事件，并承接流程控制器对界面的回调。
 class MainWindow : public QMainWindow, public GameFlowHost
 {
     Q_OBJECT
@@ -78,9 +79,6 @@ private:
     // 开始一局全新的游戏。
     void startNewGame();
 
-    // 给三名玩家发牌，并保存三张底牌。
-    void dealCards();
-
     // 处理玩家点击叫分按钮。
     void handleBetPoint(int bet);
 
@@ -99,11 +97,17 @@ private:
     // 主窗口背景图。
     QPixmap bkImage;
 
-    // 牌局控制对象，管理牌堆和玩家。
+    // 牌局控制对象，管理玩家、牌堆和回合顺序。
     GameControll *game;
 
     // 当前这一局的运行时状态。
     GameSession session;
+
+    // 新开一局时的初始化流程对象。
+    GameRoundStarter roundStarter;
+
+    // 底部按钮面板判定器。
+    ButtonPanelDecider buttonPanelDecider;
 
     // 本地积分读写仓库。
     ScoreRepository scoreRepository;

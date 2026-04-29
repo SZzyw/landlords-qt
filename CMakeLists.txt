@@ -24,12 +24,15 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
         biddingcontroller.h biddingcontroller.cpp
+        buttonpaneldecider.h buttonpaneldecider.cpp
         buttongroup.h buttongroup.cpp buttongroup.ui
         card.h card.cpp
         cardpanel.h cardpanel.cpp
         cards.h cards.cpp
+        deck.h deck.cpp
         gamecontroll.h gamecontroll.cpp
         gameflowhost.h
+        gameroundstarter.h gameroundstarter.cpp
         gamescenewidgets.h gamescenewidgets.cpp
         gamescenerenderer.h gamescenerenderer.cpp
         gamesession.h gamesession.cpp
@@ -43,6 +46,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         scorerepository.h scorerepository.cpp
         seatstate.h seatstate.cpp
         tablelayout.h tablelayout.cpp
+        turnorder.h turnorder.cpp
         turntimercontroller.h turntimercontroller.cpp
         userplayer.h userplayer.cpp
         res.qrc

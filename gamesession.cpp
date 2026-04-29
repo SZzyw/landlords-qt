@@ -53,12 +53,12 @@ SeatState::PlayerSeat GameSession::seatOf(Player *player) const
 
 Cards GameSession::playedCardsFor(Player *player) const
 {
-    return seatState(player).playedCards;
+    return seatState(player).playedCards();
 }
 
 bool GameSession::hasPassed(Player *player) const
 {
-    return seatState(player).passed;
+    return seatState(player).hasPassed();
 }
 
 void GameSession::clearRoundActions()
@@ -75,56 +75,52 @@ void GameSession::clearPlayerAction(Player *player)
 
 void GameSession::setPlayerPlayedCards(Player *player, const Cards &cards)
 {
-    SeatState &state = seatState(player);
-    state.playedCards = cards;
-    state.passed = false;
+    seatState(player).setPlayedCards(cards);
 }
 
 void GameSession::setPlayerPassed(Player *player)
 {
-    SeatState &state = seatState(player);
-    state.playedCards.clear();
-    state.passed = true;
+    seatState(player).markPassed();
 }
 
 SeatState::BidAction GameSession::bidActionFor(Player *player) const
 {
-    return seatState(player).bidAction;
+    return seatState(player).bidAction();
 }
 
 void GameSession::clearBidActions()
 {
-    leftSeat.bidAction = SeatState::None;
-    rightSeat.bidAction = SeatState::None;
-    userSeat.bidAction = SeatState::None;
+    leftSeat.clearBidAction();
+    rightSeat.clearBidAction();
+    userSeat.clearBidAction();
     setDisplayedBidScore(0);
 }
 
 void GameSession::clearBidAction(Player *player)
 {
-    seatState(player).bidAction = SeatState::None;
+    seatState(player).clearBidAction();
 }
 
 void GameSession::setBidAction(Player *player, SeatState::BidAction action)
 {
-    seatState(player).bidAction = action;
+    seatState(player).setBidAction(action);
 }
 
 int GameSession::scoreDeltaFor(Player *player) const
 {
-    return seatState(player).scoreDelta;
+    return seatState(player).scoreDelta();
 }
 
 void GameSession::clearScoreDeltas()
 {
-    leftSeat.scoreDelta = 0;
-    rightSeat.scoreDelta = 0;
-    userSeat.scoreDelta = 0;
+    leftSeat.clearScoreDelta();
+    rightSeat.clearScoreDelta();
+    userSeat.clearScoreDelta();
 }
 
 void GameSession::setScoreDelta(Player *player, int delta)
 {
-    seatState(player).scoreDelta = delta;
+    seatState(player).setScoreDelta(delta);
 }
 
 bool GameSession::isHudVisible() const

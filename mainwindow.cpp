@@ -2,12 +2,6 @@
 #include "./ui_mainwindow.h"
 
 #include "buttongroup.h"
-#include "biddingcontroller.h"
-#include "playcontroller.h"
-#include "gamecontroll.h"
-#include "player.h"
-#include "turntimercontroller.h"
-#include "gamescenerenderer.h"
 
 #include <QCloseEvent>
 #include <QIcon>
@@ -20,6 +14,8 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
     , game(new GameControll(this))
+    , roundStarter(game, &session)
+    , buttonPanelDecider()
     , scoreRepository(QStringLiteral("score.txt"))
     , turnTimer(new TurnTimerController(this))
 {
@@ -150,30 +146,8 @@ void MainWindow::refreshUi()
 
 void MainWindow::updateButtons()
 {
-    ButtonGroup::Panel panel = ButtonGroup::Empty;
-    bool visible = true;
-
-    if (!session.gameActive()) {
-        visible = !session.showingGameResult();
-        panel = session.showingGameResult() ? ButtonGroup::Empty : ButtonGroup::Start;
-    } else if (session.waitingForNextRound() || session.waitingForGameStart()) {
-        panel = ButtonGroup::Empty;
-    } else if (session.biddingActive()) {
-        panel = session.bidPlayer() == game->getUserPlayer() ? ButtonGroup::CallLord : ButtonGroup::Empty;
-    } else if (session.currentPlayer() == nullptr) {
-        panel = ButtonGroup::CallLord;
-    } else if (session.currentPlayer() != game->getUserPlayer()) {
-        panel = ButtonGroup::Empty;
-    } else if (session.pendingCards().isEmpty()
-               || session.pendingPlayer() == nullptr
-               || session.pendingPlayer() == session.currentPlayer()) {
-        panel = ButtonGroup::PlayCard;
-    } else {
-        panel = ButtonGroup::PassOrPlay;
-    }
-
-    ui->btnGroup->setVisible(visible);
-    ui->btnGroup->selectPanel(panel);
+    ui->btnGroup->setVisible(buttonPanelDecider.isVisible(session));
+    ui->btnGroup->selectPanel(buttonPanelDecider.resolvePanel(session, *game));
 }
 
 void MainWindow::applyStoredScores()
@@ -201,28 +175,9 @@ void MainWindow::persistScores() const
 void MainWindow::startNewGame()
 {
     stopTurnTimer();
-    session.resetForNewGame();
-
-    game->resetCardData();
-    game->getRobotLeft()->setRole(Player::Farmer);
-    game->getRobotRight()->setRole(Player::Farmer);
-    game->getUserPlayer()->setRole(Player::Farmer);
-
-    dealCards();
+    roundStarter.start();
     syncUi();
     startTurnTimer(session.bidPlayer());
-}
-
-void MainWindow::dealCards()
-{
-    Player *players[] = {game->getUserPlayer(), game->getRobotLeft(), game->getRobotRight()};
-    for (int round = 0; round < 17; ++round) {
-        for (Player *player : players) {
-            Card card = game->tackOneCard();
-            player->storeDispatchCard(card);
-        }
-    }
-    session.setBottomCards(game->getSurplusCards());
 }
 
 void MainWindow::handleBetPoint(int bet)
