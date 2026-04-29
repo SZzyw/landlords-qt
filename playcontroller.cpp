@@ -6,6 +6,13 @@
 #include "handlogic.h"
 #include "player.h"
 
+namespace {
+
+constexpr int BombAnimationDurationMs = 720;
+constexpr int PlaneAnimationDurationMs = 900;
+
+}
+
 PlayController::PlayController(GameControll *game, GameSession *session, GameFlowHost *host)
     : game(game)
     , session(session)
@@ -17,6 +24,7 @@ bool PlayController::playSelectedCards(const Cards &cards)
 {
     if (!session->gameActive()
         || session->waitingForNextRound()
+        || session->specialAnimationActive()
         || session->currentPlayer() != game->getUserPlayer()) {
         return false;
     }
@@ -33,6 +41,7 @@ bool PlayController::passCurrentTurn()
 {
     if (!session->gameActive()
         || session->waitingForNextRound()
+        || session->specialAnimationActive()
         || session->currentPlayer() != game->getUserPlayer()) {
         return false;
     }
@@ -50,6 +59,7 @@ void PlayController::runRobotTurn()
 {
     if (!session->gameActive()
         || session->waitingForNextRound()
+        || session->specialAnimationActive()
         || session->currentPlayer() == nullptr
         || session->currentPlayer() == game->getUserPlayer()) {
         return;
@@ -80,12 +90,7 @@ void PlayController::finishRoundPause()
 
     session->setWaitingForNextRound(false);
     session->clearRoundActions();
-    host->syncUi();
-    host->startTurnTimer(session->currentPlayer());
-
-    if (session->currentPlayer() != game->getUserPlayer()) {
-        host->scheduleRobotPlayTurn();
-    }
+    resumeCurrentTurn();
 }
 
 void PlayController::finishGamePause()
@@ -99,10 +104,29 @@ void PlayController::finishGamePause()
     finishGame(session->pendingPlayer());
 }
 
+void PlayController::finishSpecialAnimation()
+{
+    if (!session->gameActive() || !session->specialAnimationActive()) {
+        return;
+    }
+
+    Player *lastPlayer = session->pendingPlayer();
+    const bool playerWon = lastPlayer != nullptr && lastPlayer->getCards().isEmpty();
+    session->clearSpecialAnimation();
+
+    if (playerWon) {
+        finishGame(lastPlayer);
+        return;
+    }
+
+    resumeCurrentTurn();
+}
+
 void PlayController::handleTurnTimeout(Player *player)
 {
     if (!session->gameActive()
         || session->biddingActive()
+        || session->specialAnimationActive()
         || player == nullptr
         || session->currentPlayer() != player) {
         return;
@@ -119,20 +143,32 @@ void PlayController::playCards(Player *player, const Cards &cards)
     session->setPendingPlayer(player);
     session->setPlayerPlayedCards(player, cards);
 
-    if (player->getCards().isEmpty()) {
+    const bool playerWon = player->getCards().isEmpty();
+    const GameSession::SpecialAnimationType animationType = specialAnimationFor(cards);
+
+    if (playerWon) {
         session->setWaitingForNextRound(true);
+    } else {
+        advanceToNextPlayer();
+    }
+
+    if (animationType != GameSession::NoSpecialAnimation) {
+        const int durationMs = animationType == GameSession::BombAnimation
+            ? BombAnimationDurationMs
+            : PlaneAnimationDurationMs;
+        session->startSpecialAnimation(animationType, durationMs);
+        host->syncUi();
+        host->scheduleSpecialAnimationFinish();
+        return;
+    }
+
+    if (playerWon) {
         host->syncUi();
         host->scheduleGameFinish();
         return;
     }
 
-    advanceToNextPlayer();
-    host->syncUi();
-    host->startTurnTimer(session->currentPlayer());
-
-    if (session->currentPlayer() != game->getUserPlayer()) {
-        host->scheduleRobotPlayTurn();
-    }
+    resumeCurrentTurn();
 }
 
 void PlayController::passPlayer(Player *player)
@@ -150,12 +186,7 @@ void PlayController::passPlayer(Player *player)
         return;
     }
 
-    host->syncUi();
-    host->startTurnTimer(session->currentPlayer());
-
-    if (session->gameActive() && session->currentPlayer() != game->getUserPlayer()) {
-        host->scheduleRobotPlayTurn();
-    }
+    resumeCurrentTurn();
 }
 
 void PlayController::advanceToNextPlayer()
@@ -168,6 +199,18 @@ void PlayController::advanceToNextPlayer()
     session->clearPlayerAction(session->currentPlayer());
 }
 
+void PlayController::resumeCurrentTurn()
+{
+    host->syncUi();
+    host->startTurnTimer(session->currentPlayer());
+
+    if (session->gameActive()
+        && session->currentPlayer() != nullptr
+        && session->currentPlayer() != game->getUserPlayer()) {
+        host->scheduleRobotPlayTurn();
+    }
+}
+
 void PlayController::finishGame(Player *winner)
 {
     host->stopTurnTimer();
@@ -175,12 +218,12 @@ void PlayController::finishGame(Player *winner)
     session->setBiddingActive(false);
     session->setWaitingForGameStart(false);
     session->setWaitingForNextRound(false);
+    session->clearSpecialAnimation();
     session->clearCurrentPlayer();
     session->setPendingPlayer(winner);
 
     bool lordWin = winner->getRole() == Player::Lord;
-    Player *players[] = {game->getUserPlayer(), game->getRobotLeft(), game->getRobotRight()};
-    for (Player *player : players) {
+    for (Player *player : game->players()) {
         int delta = 0;
         if (player->getRole() == Player::Lord) {
             delta = lordWin ? session->baseScore() * 2 : -session->baseScore() * 2;
@@ -198,6 +241,7 @@ void PlayController::finishGame(Player *winner)
     } else {
         session->setGameResultImage(userWon ? ":/images/farmer_win.png" : ":/images/farmer_fail.png");
     }
+    session->setGameResultOutcome(userWon ? GameSession::UserWon : GameSession::UserLost);
 
     session->setShowingGameResult(true);
     session->clearBottomCards();
@@ -218,4 +262,16 @@ bool PlayController::canCurrentPlayerPlay(const Cards &cards) const
         return true;
     }
     return HandLogic::canBeat(cards, session->pendingCards());
+}
+
+GameSession::SpecialAnimationType PlayController::specialAnimationFor(const Cards &cards) const
+{
+    const HandInfo handInfo = HandLogic::analyze(cards);
+    if (handInfo.type == HandInfo::Bomb || handInfo.type == HandInfo::JokerBomb) {
+        return GameSession::BombAnimation;
+    }
+    if (handInfo.type == HandInfo::Plane) {
+        return GameSession::PlaneAnimation;
+    }
+    return GameSession::NoSpecialAnimation;
 }

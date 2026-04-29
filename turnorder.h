@@ -3,8 +3,8 @@
 
 #include "player.h"
 
-// 文件说明：
-// TurnOrder 负责维护牌桌上的固定出牌顺序，避免把回合链关系耦合到 Player 实体内部。
+// 这个文件定义回合顺序管理器。
+// 它维护桌面上三名玩家固定的前后关系。
 class TurnOrder
 {
 public:

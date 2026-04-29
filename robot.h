@@ -3,8 +3,8 @@
 
 #include "player.h"
 
-// 文件说明：
-// Robot 表示机器人玩家，目前主要用于区分类型，方便后续扩展 AI 行为。
+// 这个文件定义机器人玩家类型。
+// 它目前主要用于区分真人和机器人，便于后续扩展 AI 行为。
 class Robot : public Player
 {
     Q_OBJECT

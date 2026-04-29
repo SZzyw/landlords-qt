@@ -8,6 +8,7 @@
 #include "gameroundstarter.h"
 #include "gamescenerenderer.h"
 #include "gamesession.h"
+#include "musiccontroller.h"
 #include "playcontroller.h"
 #include "scorerepository.h"
 #include "turntimercontroller.h"
@@ -17,10 +18,13 @@
 #include <QMainWindow>
 #include <QPaintEvent>
 #include <QPixmap>
+#include <functional>
 #include <memory>
 
-// 文件说明：
-// MainWindow 是应用主窗口，负责装配对象、转发界面事件，并承接流程控制器对界面的回调。
+class QTimer;
+
+// 这个文件定义应用主窗口。
+// 它负责装配各个模块、转发界面事件，并实现流程控制器依赖的宿主接口。
 class MainWindow : public QMainWindow, public GameFlowHost
 {
     Q_OBJECT
@@ -40,7 +44,7 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
-    // 同步按钮状态并刷新整张桌面。
+    // 同步按钮状态、音乐状态，并刷新整张桌面。
     void syncUi() override;
 
     // 为指定玩家启动回合倒计时。
@@ -58,14 +62,26 @@ private:
     // 安排叫地主结束后进入正式出牌阶段。
     void schedulePlayStart(Player *lord) override;
 
-    // 安排一轮“都不要”后的短暂停顿结束。
+    // 安排一轮结束后的停顿恢复。
     void scheduleRoundResume() override;
 
     // 安排最后一手牌展示后的结算切换。
     void scheduleGameFinish() override;
 
+    // 安排特殊动画播放结束后的流程恢复。
+    void scheduleSpecialAnimationFinish() override;
+
     // 调用渲染器重绘当前场景。
     void refreshUi();
+
+    // 在固定延时后执行一个任务。
+    void scheduleDelayed(int delayMs, const std::function<void()> &task);
+
+    // 在一个随机延时区间内执行一个任务。
+    void scheduleRandomized(int minDelayMs, int maxDelayMsExclusive, const std::function<void()> &task);
+
+    // 根据会话状态启动或停止特殊动画刷新定时器。
+    void updateSpecialAnimationTimer();
 
     // 根据当前状态切换底部按钮面板。
     void updateButtons();
@@ -79,17 +95,20 @@ private:
     // 开始一局全新的游戏。
     void startNewGame();
 
-    // 处理玩家点击叫分按钮。
+    // 处理真人玩家点击叫分按钮。
     void handleBetPoint(int bet);
 
-    // 处理玩家点击“出牌”按钮。
+    // 处理真人玩家点击“出牌”按钮。
     void playSelectedCards();
 
-    // 处理玩家点击“不要”按钮。
+    // 处理真人玩家点击“不出”按钮。
     void passCurrentTurn();
 
     // 处理倒计时超时后的默认行为。
     void handleTurnTimeout(Player *player);
+
+    // 处理特殊动画播放结束事件。
+    void handleSpecialAnimationFinished();
 
     // Qt Designer 生成的界面对象。
     Ui::MainWindow *ui;
@@ -100,10 +119,10 @@ private:
     // 牌局控制对象，管理玩家、牌堆和回合顺序。
     GameControll *game;
 
-    // 当前这一局的运行时状态。
+    // 当前这一局的运行时会话状态。
     GameSession session;
 
-    // 新开一局时的初始化流程对象。
+    // 新开一局时使用的初始化流程对象。
     GameRoundStarter roundStarter;
 
     // 底部按钮面板判定器。
@@ -118,11 +137,20 @@ private:
     // 出牌阶段和结算控制器。
     std::unique_ptr<PlayController> playController;
 
-    // 场景渲染器，负责整张桌面的绘制。
+    // 场景渲染器，负责整张牌桌的绘制。
     std::unique_ptr<GameSceneRenderer> renderer;
 
     // 回合倒计时控制器。
     TurnTimerController *turnTimer;
+
+    // 背景音乐和结果音效控制器。
+    MusicController *musicController;
+
+    // 用于刷新特殊动画画面的定时器。
+    QTimer *specialAnimationRefreshTimer;
+
+    // 用于结束特殊动画流程的定时器。
+    QTimer *specialAnimationFinishTimer;
 };
 
 #endif // MAINWINDOW_H

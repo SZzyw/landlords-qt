@@ -3,8 +3,8 @@
 
 #include "player.h"
 
-// 文件说明：
-// UserPlayer 表示底部真人玩家，目前主要用于区分类型，便于后续扩展交互逻辑。
+// 这个文件定义真人玩家类型。
+// 它目前主要用于区分用户和机器人，便于扩展交互逻辑。
 class UserPlayer : public Player
 {
     Q_OBJECT

@@ -6,8 +6,8 @@
 #include <QPoint>
 #include <QSize>
 
-// 文件说明：
-// TableLayout 只负责桌面布局坐标和尺寸计算，不参与业务逻辑。
+// 这个文件定义桌面布局计算工具。
+// 它只负责界面坐标和尺寸计算，不参与业务流程。
 class TableLayout
 {
 public:

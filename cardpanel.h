@@ -9,14 +9,14 @@
 #include <QPixmap>
 #include <QWidget>
 
-// 文件说明：
-// CardPanel 是单张牌对应的界面控件，负责显示、选中和点击交互。
+// 这个文件定义单张牌的界面控件。
+// 它负责显示牌面、选中状态以及点击交互。
 class CardPanel : public QWidget
 {
     Q_OBJECT
 
 public:
-    // 构造一张牌的界面控件。
+    // 构造一张牌对应的界面控件。
     explicit CardPanel(QWidget *parent = nullptr);
 
     // 设置这张牌的正面图片和背面图片。
@@ -37,10 +37,10 @@ public:
     // 判断当前是否处于选中状态。
     bool getIsSelect() const;
 
-    // 记录这张控件对应的牌数据。
+    // 记录这个控件对应的牌数据。
     void SetCard(const Card &card);
 
-    // 读取这张控件对应的牌数据。
+    // 读取这个控件对应的牌数据。
     Card GetCard() const;
 
     // 记录这张牌当前属于哪个玩家。
@@ -63,7 +63,7 @@ private:
     // 牌背面的图片。
     QPixmap back;
 
-    // 这张控件对应的牌数据。
+    // 这个控件对应的牌数据。
     Card card;
 
     // 当前持有这张牌的玩家。

@@ -10,8 +10,8 @@
 #include <QPushButton>
 #include <QString>
 
-// 文件说明：
-// MyButton 是项目里的图片按钮，负责普通、悬停、按下三种状态的绘制。
+// 这个文件定义项目自定义图片按钮。
+// 它负责普通、悬停、按下三种状态的图片切换和绘制。
 class MyButton : public QPushButton
 {
     Q_OBJECT

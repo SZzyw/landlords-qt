@@ -7,6 +7,21 @@
 
 #include <QRandomGenerator>
 
+namespace {
+
+template <typename RobotScheduler>
+void resumeTurn(GameFlowHost *host, GameControll *game, Player *player, RobotScheduler scheduleRobotTurn)
+{
+    host->syncUi();
+    host->startTurnTimer(player);
+
+    if (player != nullptr && player != game->getUserPlayer()) {
+        scheduleRobotTurn();
+    }
+}
+
+} // namespace
+
 BiddingController::BiddingController(GameControll *game, GameSession *session, GameFlowHost *host)
     : game(game)
     , session(session)
@@ -95,12 +110,9 @@ void BiddingController::beginPlayingAfterBid(Player *lord)
     session->clearPendingPlayer();
     session->clearPendingCards();
     session->clearBidActions();
-    host->syncUi();
-    host->startTurnTimer(session->currentPlayer());
-
-    if (session->currentPlayer() != game->getUserPlayer()) {
+    resumeTurn(host, game, session->currentPlayer(), [this]() {
         host->scheduleRobotPlayTurn();
-    }
+    });
 }
 
 void BiddingController::advanceBidTurn()
@@ -111,12 +123,9 @@ void BiddingController::advanceBidTurn()
 
     session->setBidPlayer(game->nextPlayer(session->bidPlayer()));
     session->clearBidAction(session->bidPlayer());
-    host->syncUi();
-    host->startTurnTimer(session->bidPlayer());
-
-    if (session->bidPlayer() != game->getUserPlayer()) {
+    resumeTurn(host, game, session->bidPlayer(), [this]() {
         host->scheduleRobotBidTurn();
-    }
+    });
 }
 
 int BiddingController::chooseRobotBid(Player *player) const
@@ -167,9 +176,9 @@ void BiddingController::prepareStartPlaying(Player *lord)
 
 void BiddingController::assignLord(Player *lord)
 {
-    game->getUserPlayer()->setRole(Player::Farmer);
-    game->getRobotLeft()->setRole(Player::Farmer);
-    game->getRobotRight()->setRole(Player::Farmer);
+    for (Player *player : game->players()) {
+        player->setRole(Player::Farmer);
+    }
     lord->setRole(Player::Lord);
     Cards bottomCards = session->bottomCards();
     lord->storeDispatchCard(bottomCards);

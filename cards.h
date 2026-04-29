@@ -6,15 +6,15 @@
 #include <QSet>
 #include <QVector>
 
-// 文件说明：
-// Cards 是一组扑克牌的容器封装，负责增删、统计、排序和随机取牌。
+// 这个文件定义牌集合容器。
+// 它负责维护一组牌的增删、统计、排序和随机取牌。
 class Cards
 {
 public:
     // 排序方向。
     enum SortType {
-        Asc,  // 从小到大
-        Desc  // 从大到小
+        Asc,  // 从小到大排序。
+        Desc  // 从大到小排序。
     };
 
     // 构造一个空牌组。
@@ -32,22 +32,22 @@ public:
     // 从牌组中移除另一组牌。
     void remove(const Cards &cards);
 
-    // 使用 << 语法加入一张牌。
+    // 使用 << 语法连续加入一张牌。
     Cards &operator <<(const Card &card);
 
-    // 使用 << 语法加入一组牌。
+    // 使用 << 语法连续加入一组牌。
     Cards &operator <<(const Cards &cards);
 
-    // 返回当前牌组中的牌数。
+    // 返回当前牌组中的牌张数。
     int CardCount() const;
 
-    // 清空整组牌。
+    // 清空整个牌组。
     void clear();
 
     // 返回牌组中的最小点数。
     Card::CardPoint MinPoint() const;
 
-    // 统计指定点数的牌有多少张。
+    // 统计指定点数一共有多少张。
     int PointCount(Card::CardPoint point) const;
 
     // 判断当前牌组是否完整包含另一组牌。

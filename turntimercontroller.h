@@ -6,8 +6,8 @@
 #include <QObject>
 #include <QTimer>
 
-// 文件说明：
-// TurnTimerController 统一管理叫地主和出牌阶段的回合倒计时。
+// 这个文件定义回合倒计时控制器。
+// 它统一管理叫地主和出牌阶段的行动计时。
 class TurnTimerController : public QObject
 {
     Q_OBJECT

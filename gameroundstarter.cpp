@@ -18,21 +18,15 @@ void GameRoundStarter::start()
 
 void GameRoundStarter::resetRoles()
 {
-    game->getRobotLeft()->setRole(Player::Farmer);
-    game->getRobotRight()->setRole(Player::Farmer);
-    game->getUserPlayer()->setRole(Player::Farmer);
+    for (Player *player : game->players()) {
+        player->setRole(Player::Farmer);
+    }
 }
 
 void GameRoundStarter::dealCards()
 {
-    Player *players[] = {
-        game->getUserPlayer(),
-        game->getRobotLeft(),
-        game->getRobotRight(),
-    };
-
     for (int round = 0; round < 17; ++round) {
-        for (Player *player : players) {
+        for (Player *player : game->players()) {
             player->storeDispatchCard(game->tackOneCard());
         }
     }

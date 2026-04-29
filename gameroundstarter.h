@@ -4,8 +4,8 @@
 #include "gamecontroll.h"
 #include "gamesession.h"
 
-// 文件说明：
-// GameRoundStarter 负责开始新的一局，统一处理状态重置、角色复位、发牌和底牌保存。
+// 这个文件定义新开局初始化器。
+// 它负责一局开始前的状态重置、身份复位、发牌和底牌保存。
 class GameRoundStarter
 {
 public:

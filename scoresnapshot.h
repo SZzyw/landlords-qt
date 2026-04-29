@@ -1,18 +1,18 @@
 #ifndef SCORESNAPSHOT_H
 #define SCORESNAPSHOT_H
 
-// 文件说明：
-// ScoreSnapshot 表示一次积分读写时的三名玩家积分快照。
+// 这个文件定义积分快照结构。
+// 它用于在内存里承载一次积分读写结果。
 class ScoreSnapshot
 {
 public:
-    // 构造一个默认的积分快照。
+    // 构造一个默认积分快照。
     ScoreSnapshot();
 
     // 构造一个带初始值的积分快照。
     ScoreSnapshot(int userScore, int leftScore, int rightScore, bool valid);
 
-    // 底部玩家当前积分。
+    // 底部真人玩家当前积分。
     int userScore;
 
     // 左侧机器人当前积分。
@@ -21,7 +21,7 @@ public:
     // 右侧机器人当前积分。
     int rightScore;
 
-    // 这次读取结果是否有效。
+    // 这次读取得到的数据是否有效。
     bool valid;
 };
 

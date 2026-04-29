@@ -6,8 +6,8 @@
 #include <QLabel>
 #include <QWidget>
 
-// 文件说明：
-// GameSceneWidgets 收集渲染器需要直接操作的界面控件。
+// 这个文件定义游戏场景控件集合。
+// 它把渲染器需要直接操作的界面控件集中打包。
 class GameSceneWidgets
 {
 public:
@@ -33,7 +33,7 @@ public:
     // 右侧机器人头像标签。
     QLabel *rightAvatarLabel;
 
-    // 底部玩家头像标签。
+    // 底部真人玩家头像标签。
     QLabel *userAvatarLabel;
 };
 

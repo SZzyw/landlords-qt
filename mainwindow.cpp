@@ -18,6 +18,9 @@ MainWindow::MainWindow(QWidget *parent)
     , buttonPanelDecider()
     , scoreRepository(QStringLiteral("score.txt"))
     , turnTimer(new TurnTimerController(this))
+    , musicController(new MusicController(this))
+    , specialAnimationRefreshTimer(new QTimer(this))
+    , specialAnimationFinishTimer(new QTimer(this))
 {
     ui->setupUi(this);
 
@@ -55,6 +58,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(renderer->continueButton(), &QPushButton::clicked, this, &MainWindow::startNewGame);
     connect(turnTimer, &TurnTimerController::updated, this, &MainWindow::refreshUi);
     connect(turnTimer, &TurnTimerController::timedOut, this, &MainWindow::handleTurnTimeout);
+    connect(specialAnimationRefreshTimer, &QTimer::timeout, this, &MainWindow::refreshUi);
+    connect(specialAnimationFinishTimer, &QTimer::timeout, this, &MainWindow::handleSpecialAnimationFinished);
+    specialAnimationRefreshTimer->setInterval(50);
+    specialAnimationFinishTimer->setSingleShot(true);
 
     syncUi();
 }
@@ -79,7 +86,9 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::syncUi()
 {
+    updateSpecialAnimationTimer();
     updateButtons();
+    musicController->sync(session);
     refreshUi();
 }
 
@@ -89,6 +98,7 @@ void MainWindow::startTurnTimer(Player *player)
         || player == nullptr
         || session.waitingForNextRound()
         || session.waitingForGameStart()
+        || session.specialAnimationActive()
         || session.showingGameResult()) {
         stopTurnTimer();
         return;
@@ -104,44 +114,78 @@ void MainWindow::stopTurnTimer()
 
 void MainWindow::scheduleRobotBidTurn()
 {
-    int delay = QRandomGenerator::global()->bounded(1000, 3001);
-    QTimer::singleShot(delay, this, [this]() {
+    scheduleRandomized(1000, 3001, [this]() {
         biddingController->runRobotBid();
     });
 }
 
 void MainWindow::scheduleRobotPlayTurn()
 {
-    int delay = QRandomGenerator::global()->bounded(5000, 10001);
-    QTimer::singleShot(delay, this, [this]() {
+    scheduleRandomized(5000, 10001, [this]() {
         playController->runRobotTurn();
     });
 }
 
 void MainWindow::schedulePlayStart(Player *lord)
 {
-    QTimer::singleShot(1000, this, [this, lord]() {
+    scheduleDelayed(1000, [this, lord]() {
         biddingController->beginPlayingAfterBid(lord);
     });
 }
 
 void MainWindow::scheduleRoundResume()
 {
-    QTimer::singleShot(1000, this, [this]() {
+    scheduleDelayed(1000, [this]() {
         playController->finishRoundPause();
     });
 }
 
 void MainWindow::scheduleGameFinish()
 {
-    QTimer::singleShot(1000, this, [this]() {
+    scheduleDelayed(1000, [this]() {
         playController->finishGamePause();
     });
+}
+
+void MainWindow::scheduleSpecialAnimationFinish()
+{
+    if (!session.specialAnimationActive()) {
+        return;
+    }
+
+    specialAnimationFinishTimer->start(session.specialAnimationDurationMs());
 }
 
 void MainWindow::refreshUi()
 {
     renderer->render(session, *turnTimer);
+}
+
+void MainWindow::scheduleDelayed(int delayMs, const std::function<void()> &task)
+{
+    QTimer::singleShot(delayMs, this, [task]() {
+        task();
+    });
+}
+
+void MainWindow::scheduleRandomized(int minDelayMs,
+                                    int maxDelayMsExclusive,
+                                    const std::function<void()> &task)
+{
+    scheduleDelayed(QRandomGenerator::global()->bounded(minDelayMs, maxDelayMsExclusive), task);
+}
+
+void MainWindow::updateSpecialAnimationTimer()
+{
+    if (session.specialAnimationActive()) {
+        if (!specialAnimationRefreshTimer->isActive()) {
+            specialAnimationRefreshTimer->start();
+        }
+        return;
+    }
+
+    specialAnimationRefreshTimer->stop();
+    specialAnimationFinishTimer->stop();
 }
 
 void MainWindow::updateButtons()
@@ -157,17 +201,20 @@ void MainWindow::applyStoredScores()
         return;
     }
 
-    game->getUserPlayer()->setScore(scores.userScore);
-    game->getRobotLeft()->setScore(scores.leftScore);
-    game->getRobotRight()->setScore(scores.rightScore);
+    const auto players = game->players();
+    const int values[] = {scores.userScore, scores.leftScore, scores.rightScore};
+    for (int i = 0; i < 3; ++i) {
+        players[i]->setScore(values[i]);
+    }
 }
 
 void MainWindow::persistScores() const
 {
+    const auto players = game->players();
     scoreRepository.save(ScoreSnapshot{
-        game->getUserPlayer()->getScore(),
-        game->getRobotLeft()->getScore(),
-        game->getRobotRight()->getScore(),
+        players[0]->getScore(),
+        players[1]->getScore(),
+        players[2]->getScore(),
         true,
     });
 }
@@ -175,6 +222,8 @@ void MainWindow::persistScores() const
 void MainWindow::startNewGame()
 {
     stopTurnTimer();
+    specialAnimationRefreshTimer->stop();
+    specialAnimationFinishTimer->stop();
     roundStarter.start();
     syncUi();
     startTurnTimer(session.bidPlayer());
@@ -207,4 +256,9 @@ void MainWindow::handleTurnTimeout(Player *player)
     }
 
     playController->handleTurnTimeout(player);
+}
+
+void MainWindow::handleSpecialAnimationFinished()
+{
+    playController->finishSpecialAnimation();
 }

@@ -5,13 +5,13 @@
 
 #include <QString>
 
-// 文件说明：
-// ScoreRepository 负责把积分数据保存到本地文本文件，并在启动时读回。
+// 这个文件定义积分仓库。
+// 它负责把三名玩家的积分持久化到本地文件，并在启动时读回。
 class ScoreRepository
 {
 public:
     // 构造积分仓库。
-    // filePath：积分文件路径，默认是项目目录下的 score.txt。
+    // filePath 表示积分文件路径，默认是项目目录下的 score.txt。
     explicit ScoreRepository(QString filePath = QStringLiteral("score.txt"));
 
     // 从文件中读取积分快照。

@@ -39,6 +39,11 @@ UserPlayer *GameControll::getUserPlayer() const
     return userPlayer;
 }
 
+std::array<Player *, 3> GameControll::players() const
+{
+    return {userPlayer, robotLeft, robotRight};
+}
+
 Card GameControll::tackOneCard()
 {
     return deck.takeOneCard();

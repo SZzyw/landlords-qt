@@ -2,6 +2,7 @@
 
 #include "player.h"
 
+#include <QDateTime>
 #include <QtAssert>
 
 void GameSession::setPlayers(Player *left, Player *right, Player *user)
@@ -9,9 +10,7 @@ void GameSession::setPlayers(Player *left, Player *right, Player *user)
     leftPlayer = left;
     rightPlayer = right;
     userPlayer = user;
-    clearRoundActions();
-    clearBidActions();
-    clearScoreDeltas();
+    clearSeatPresentationState();
 }
 
 void GameSession::resetForNewGame()
@@ -31,10 +30,8 @@ void GameSession::resetForNewGame()
     setBidPassCount(0);
     setDisplayedBidScore(0);
     setShowingGameResult(false);
-    clearGameResultImage();
-    clearRoundActions();
-    clearBidActions();
-    clearScoreDeltas();
+    clearResultState();
+    clearSeatPresentationState();
 }
 
 SeatState::PlayerSeat GameSession::seatOf(Player *player) const
@@ -316,6 +313,69 @@ void GameSession::setGameResultImage(const QString &imagePath)
 void GameSession::clearGameResultImage()
 {
     m_gameResultImage.clear();
+}
+
+GameSession::GameResultOutcome GameSession::gameResultOutcome() const
+{
+    return m_gameResultOutcome;
+}
+
+void GameSession::setGameResultOutcome(GameResultOutcome outcome)
+{
+    m_gameResultOutcome = outcome;
+}
+
+bool GameSession::specialAnimationActive() const
+{
+    return m_specialAnimationType != NoSpecialAnimation;
+}
+
+GameSession::SpecialAnimationType GameSession::specialAnimationType() const
+{
+    return m_specialAnimationType;
+}
+
+void GameSession::startSpecialAnimation(SpecialAnimationType type, int durationMs)
+{
+    if (type == NoSpecialAnimation || durationMs <= 0) {
+        clearSpecialAnimation();
+        return;
+    }
+
+    m_specialAnimationType = type;
+    m_specialAnimationStartMs = QDateTime::currentMSecsSinceEpoch();
+    m_specialAnimationDurationMs = durationMs;
+}
+
+void GameSession::clearSpecialAnimation()
+{
+    m_specialAnimationType = NoSpecialAnimation;
+    m_specialAnimationStartMs = 0;
+    m_specialAnimationDurationMs = 0;
+}
+
+qint64 GameSession::specialAnimationStartMs() const
+{
+    return m_specialAnimationStartMs;
+}
+
+int GameSession::specialAnimationDurationMs() const
+{
+    return m_specialAnimationDurationMs;
+}
+
+void GameSession::clearSeatPresentationState()
+{
+    clearRoundActions();
+    clearBidActions();
+    clearScoreDeltas();
+}
+
+void GameSession::clearResultState()
+{
+    clearGameResultImage();
+    setGameResultOutcome(NoOutcome);
+    clearSpecialAnimation();
 }
 
 SeatState &GameSession::seatState(Player *player)

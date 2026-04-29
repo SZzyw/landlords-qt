@@ -10,7 +10,7 @@ ButtonGroup::Panel ButtonPanelDecider::resolvePanel(const GameSession &session, 
         return session.showingGameResult() ? ButtonGroup::Empty : ButtonGroup::Start;
     }
 
-    if (session.waitingForNextRound() || session.waitingForGameStart()) {
+    if (session.waitingForNextRound() || session.waitingForGameStart() || session.specialAnimationActive()) {
         return ButtonGroup::Empty;
     }
 
